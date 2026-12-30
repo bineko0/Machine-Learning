@@ -1,1 +1,18 @@
+# Data: large, and can be downloaded again
+data/
 *.csv
+
+# ... but the trial log is a result, so it is committed
+!reports/*.csv
+
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+CLAUDE.md
