@@ -133,3 +133,12 @@ def make_features(prices):
         "cmf": cmf(prices),
         "obv": obv_change(prices),
     })
+
+
+#6: Label = future to forecast
+def make_label(prices, h=96):
+    """Return from the next open to h bars later, last h+1 rows are dropped"""
+    open_ = prices["Open"]
+    entry_ = open_.shift(-1)
+    exit_ = open_.shift(-1 -h)
+    return (exit_ / entry_ - 1).iloc[:-(h+1)].rename("label")

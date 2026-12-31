@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 
 import features
-
+from engine import run_backtest
 
 def make_prices(closes):
     times = pd.date_range("2020-01-01", periods=len(closes), freq="15min", tz="UTC", name="open_time")
@@ -55,3 +55,30 @@ def test_first_bars_are_nan_not_filled():
     first_valid = features.make_features(prices).notna().to_numpy().argmax(axis=0)
     #ret_1, ret_96, ret_2880, vol_672, sma_ratio, rsi, bb_width, ulcer, adx, macd_hist, mfi, cmf, obv
     assert first_valid.tolist() == [1, 96, 2880, 672, 49, 14, 19, 26, 26, 33, 13, 19, 96]
+
+
+def make_opens(opens):
+    times = pd.date_range("2020-01-01", periods=len(opens), freq="15min", tz="UTC", name="open_time")
+    return pd.DataFrame({"Open": opens, "Close": opens}, index=times)
+
+
+OPENS = [100.0, 100.0, 110.0, 121.0, 99.0, 110.0, 99.0, 88.0, 110.0, 132.0]
+
+
+def test_label_matches_hand_example():
+    prices = make_opens(OPENS)
+    label = features.make_label(prices, h=2)
+    assert label.tolist() == pytest.approx([0.21, -0.10, -1/11, 0.0, -0.20, 1/9, 0.5])
+    assert label.index.equals(prices.index[:7])                 #10 bars - (2 + 1) = 7 labels
+
+
+def test_label_equals_engine_return():
+    """check the label is what the engine earns when it holds for h bars"""
+    prices = make_opens(OPENS)
+    prices["Close"] = [101.0, 104.0, 120.0, 100.0, 105.0, 101.0, 90.0, 100.0, 130.0, 131.0]
+    label = features.make_label(prices, h=2)
+    for t in range(len(label)):
+        signal = pd.Series(0, index=prices.index)
+        signal.iloc[t:t + 2] = 1                                #signal at the close of t => in at the open of t+1
+        result = run_backtest(prices, signal, cost_rate=0)
+        assert result["equity_gross"].iloc[-1] - 1 == pytest.approx(label.iloc[t])
