@@ -1,4 +1,5 @@
 import pandas as pd
+import numpy as np
 import pytest
 
 import features
@@ -82,3 +83,43 @@ def test_label_equals_engine_return():
         signal.iloc[t:t + 2] = 1                                #signal at the close of t => in at the open of t+1
         result = run_backtest(prices, signal, cost_rate=0)
         assert result["equity_gross"].iloc[-1] - 1 == pytest.approx(label.iloc[t])
+
+
+def make_random_bars(n=3200):
+    """Random bars, long enough for the 2,880-bar return"""
+    rng = np.random.default_rng(0)
+    close = 100 * np.exp(rng.normal(0, 0.004, n).cumsum())
+    open_ = np.append(100, close[:-1])                          #each bar opens at the last close
+    times = pd.date_range("2020-01-01", periods=n, freq="15min", tz="UTC", name="open_time")
+    return pd.DataFrame({
+        "Open": open_,
+        "High": np.maximum(open_, close) * (1 + rng.uniform(0, 0.002, n)),
+        "Low": np.minimum(open_, close) * (1 - rng.uniform(0, 0.002, n)),
+        "Close": close,
+        "volume": rng.uniform(1, 10, n),
+    }, index=times)
+
+
+def changed_columns(make, prices, t):
+    """Change every bar after t: which columns are different at t or before?"""
+    other = prices.copy()
+    other.iloc[t + 1:] = prices.iloc[t + 1:].to_numpy()[::-1] * 3       #a completely different future
+    old, new = make(prices).iloc[:t + 1], make(other).iloc[:t + 1]
+    return [name for name in old if not old[name].equals(new[name])]
+
+
+@pytest.mark.parametrize("t", [2900, 3000, 3150])
+def test_features_have_no_lookahead(t):
+    assert changed_columns(features.make_features, make_random_bars(), t) == []
+
+
+def test_lookahead_check_catches_cheats():
+    def make_cheats(prices):
+        close = prices["Close"]
+        return pd.DataFrame({
+            "honest": close.shift(26),
+            "chikou": close.shift(-26),                         #Ichimoku: the close moved 26 bars back
+            "centered": close.rolling(5, center=True).mean(),   #uses 2 future bars
+            "scaled": close / close.max(),                      #uses the highest close of all time
+        })
+    assert changed_columns(make_cheats, make_random_bars(), 3000) == ["chikou", "centered", "scaled"]

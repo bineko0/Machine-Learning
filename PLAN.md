@@ -150,8 +150,8 @@ Bollinger Bands also stay as the rule-based strategy of Exercise 3.
 - [x] 318 development bars have no trades (High = Low, volume 0), so MFI and CMF divide by zero on some of them. Fill with the neutral value: MFI 50, CMF 0. Never fill backwards
 - [x] Check each indicator against the `ta` library, skipping the first 300 bars. They should match, except OBV: `ta` counts a bar with an unchanged close as buying, mine counts it as 0
 - [x] `make_label(prices, h)`. The last h + 1 = 97 rows have no label and are dropped
-- [ ] `validation.py`: `walk_forward` (expanding or rolling) and `PurgedKFold`
-- [ ] Tests, the most important ones of the ML exercises:
+- [x] `validation.py`: `walk_forward` (expanding or rolling) and `PurgedKFold`
+- [x] Tests, the most important ones of the ML exercises:
   - **No lookahead**: change every price after bar t, and the features up to t stay the same
   - If I ever add Ichimoku: its Chikou span is the close moved 26 bars back, so it contains the future
   - The label equals a value worked out by hand on 10 bars, with h = 2
