@@ -146,23 +146,23 @@ Bollinger Bands also stay as the rule-based strategy of Exercise 3.
 ### Step 7: Features, label, time splits
 
 - [x] Put `ta` (Step 7) and `shap` (Step 9) back into `requirements.txt`
-- [ ] `features.py`: the 13 features of section 7, one small function each, all known at the close of bar t. RSI comes from Phase 1's `compute_rsi`
-- [ ] 318 development bars have no trades (High = Low, volume 0), so MFI and CMF divide by zero on some of them. Fill with the neutral value: MFI 50, CMF 0. Never fill backwards
-- [ ] Check each indicator against the `ta` library, skipping the first 300 bars. They should match, except OBV: `ta` counts a bar with an unchanged close as buying, mine counts it as 0
-- [ ] `make_label(prices, h)`. The last h + 1 = 97 rows have no label and are dropped
-- [ ] `validation.py`: `walk_forward` (expanding or rolling) and `PurgedKFold`
-- [ ] Tests, the most important ones of the ML exercises:
+- [x] `features.py`: the 13 features of section 7, one small function each, all known at the close of bar t. RSI comes from Phase 1's `compute_rsi`
+- [x] 318 development bars have no trades (High = Low, volume 0), so MFI and CMF divide by zero on some of them. Fill with the neutral value: MFI 50, CMF 0. Never fill backwards
+- [x] Check each indicator against the `ta` library, skipping the first 300 bars. They should match, except OBV: `ta` counts a bar with an unchanged close as buying, mine counts it as 0
+- [x] `make_label(prices, h)`. The last h + 1 = 97 rows have no label and are dropped
+- [x] `validation.py`: `walk_forward` (expanding or rolling) and `PurgedKFold`
+- [x] Tests, the most important ones of the ML exercises:
   - **No lookahead**: change every price after bar t, and the features up to t stay the same
   - If I ever add Ichimoku: its Chikou span is the close moved 26 bars back, so it contains the future
   - The label equals a value worked out by hand on 10 bars, with h = 2
   - No training label ends inside a test fold, for both split types
-- [ ] Table: ADF p-value of each feature, taken once a day, and a correlation heatmap. Add raw SMA20 and raw OBV to the ADF table to show why price levels are not used
+- [x] Table: ADF p-value of each feature, taken once a day, and a correlation heatmap. Add raw SMA20 and raw OBV to the ADF table to show why price levels are not used
 
 ### Step 8: Exercise 1, regression alpha
 
-- [ ] Bollinger Bands first. It needs no model, so it checks the whole path: signal → engine → metrics → trial log
-- [ ] OLS on the first training window: coefficients with Newey-West errors (96 lags, because labels overlap). Which features matter?
-- [ ] Ridge and LASSO, with `alpha` chosen by a time split inside each training window. Which indicators does LASSO keep in each fold? Do they change?
+- [x] Bollinger Bands first. It needs no model, so it checks the whole path: signal → engine → metrics → trial log
+- [x] OLS on the first training window: coefficients with Newey-West errors (96 lags, because labels overlap). Which features matter?
+- [x] Ridge and LASSO, with `alpha` chosen by a time split inside each training window. Which indicators does LASSO keep in each fold? Do they change?
 - [ ] Run the 12 regression trials. Each one is logged automatically
 - [ ] Table over different time splits: fixed split, expanding, rolling, and each of the 6 folds. Columns: RMSE, R², net Sharpe
 - [ ] `01_regression_alpha.ipynb`: idea, features, method, results, what failed

@@ -60,10 +60,30 @@ class RSIStrategy(Strategy):
         return signal.ffill().fillna(0).astype(int)                 #ffill to avoid lookahead bias
 
 
+class BollingerBands(Strategy):
+    """Buy when the close falls below the lower band, hold until it rises above middle band"""
+    def __init__(self, window=20, k=2):
+        if not (window > 1 and k > 0):
+            raise ValueError(f"Need window > 1 and k > 0, got window={window}, k={k}")
+        self.window = window
+        self.k = k
+
+    def generate_signals(self, prices):
+        close = prices["Close"]
+        middle = close.rolling(self.window).mean()
+        std = close.rolling(self.window).std(ddof=0)
+
+        signal = pd.Series(float("nan"), index=prices.index)
+        signal[close < middle - self.k * std] = 1
+        signal[close > middle] = 0
+        return signal.ffill().fillna(0).astype(int)
+
+
 STRATEGIES = {
     "buy_and_hold": BuyAndHold,
     "sma": SMACrossover,
     "rsi": RSIStrategy,
+    "bollinger": BollingerBands,
 }
 
 
@@ -74,3 +94,17 @@ def make_strategy(cfg):
         raise ValueError(f"Unknown strategy {strategy!r}, choose from {list(STRATEGIES)}")
     params = cfg.get(strategy, {})
     return STRATEGIES[strategy](**params)
+
+
+FORECAST_RULES = {"P1": 0, "P2": 0.003}
+"""P1: no gap. P2: keep the position"""
+
+
+def forecast_signal(forecast, rule):
+    """Turn forecasts y into 0-1. P1: long when > 0 P2: buy > 0.3%, sell < 0"""
+    if rule not in FORECAST_RULES:
+        raise ValueError(f"Unknown rule {rule!r}, choose from {list(FORECAST_RULES)}")
+    signal = pd.Series(float("nan"), index=forecast.index)
+    signal[forecast > FORECAST_RULES[rule]] = 1
+    signal[forecast < 0] = 0
+    return signal.ffill().fillna(0).astype(int)

@@ -6,7 +6,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from metrics import sharpe
+from costs import CostModel
+from engine import run_backtest
+from metrics import daily_returns, sharpe
 
 REPORTS_DIR = Path(__file__).resolve().parent.parent / "reports"
 
@@ -44,3 +46,10 @@ def log_trial(model, settings, position_rule, daily, note="", folder=REPORTS_DIR
     trials.to_csv(folder/"trials.csv", index=False)
     returns.to_csv(folder/"trial_returns.csv", index_label="date")
     return trial_id
+
+
+def run_trial(prices, signal, model, settings, position_rule, start="2020-01-01", note="", folder=REPORTS_DIR):
+    """Signal -> engine -> trial log, from the first test day on. Returns the engine's table"""
+    result = run_backtest(prices.loc[start:], signal.loc[start:], CostModel().rate)
+    log_trial(model, settings, position_rule, daily_returns(result["equity_net"]), note, folder)
+    return result

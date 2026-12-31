@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from strategies import BuyAndHold, RSIStrategy, SMACrossover
+from strategies import BuyAndHold, RSIStrategy, SMACrossover, BollingerBands, forecast_signal
 
 
 def make_price(closes):
@@ -82,3 +82,39 @@ def test_rsi_no_lookahead():
     for n in range(50, len(prices)):
         cut = strategy.generate_signals(prices.iloc[:n])
         assert cut.equals(full.iloc[:n])
+
+
+def test_bollinger_matches_hand_example():
+    prices = make_price([10.0, 10.0, 10.0, 7.0, 8.0, 9.0, 9.0])
+    signal = BollingerBands(window=3, k=1).generate_signals(prices)
+    # middle:     -    -    10   9     8.33  8     8.67
+    # lower band: -    -    10   7.59  7.09  7.18  8.20
+    # bar 4: 7 < 7.59 buy | bar 5: 8 is between the bands, hold | bar 6: 9 > 8 sell
+    assert signal.tolist() == [0, 0, 0, 1, 1, 0, 0]
+    assert signal.index.equals(prices.index)
+
+
+def test_bollinger_rejects_bad_settings():
+    with pytest.raises(ValueError):
+        BollingerBands(k=0)
+
+
+def test_bollinger_no_lookahead():
+    prices = make_random_price()
+    strategy = BollingerBands()
+    full = strategy.generate_signals(prices)
+    assert full.nunique() == 2
+    for n in range(20, len(prices)):
+        cut = strategy.generate_signals(prices.iloc[:n])
+        assert cut.equals(full.iloc[:n])
+
+
+def test_forecast_rules_match_hand_example():
+    forecast = pd.Series([0.001, 0.004, 0.001, -0.001, 0.002, 0.005])
+    assert forecast_signal(forecast, "P1").tolist() == [1, 1, 1, 0, 1, 1]
+    assert forecast_signal(forecast, "P2").tolist() == [0, 1, 1, 0, 0, 1]       # 0.1% keeps a position, but does not open one
+
+
+def test_unknown_forecast_rule_is_rejected():
+    with pytest.raises(ValueError):
+        forecast_signal(pd.Series([0.001]), "P3")

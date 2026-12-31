@@ -26,3 +26,31 @@ The normal SE assumes uncorrelated observations. Newey-West corrects the SE for 
 Neighbouring 24h labels share 95 of their 96 steps, so the normal SE is far too small. Day 3 needs Newey-West for OLS. 96 lags is still a bit optimistic (192 lags: t = 1.43).
 
 **Conclusion:** the mean return is positive, but the data can't separate it from 0.
+
+# Day 2: Regression
+
+**Step 7: features, label, time splits**
+1. Built 13 features (X) and checked the 9 indicators against the `ta` library. All match, except OBV on bars with an unchanged close, where my rule is different on purpose.
+2. Built the label (y): the return over the next 24 hours, which is what the models predict.
+3. Split the data by time: walk-forward (with purge) and K-fold (with purge and embargo).
+4. Tested for leakage: no feature uses future prices, and no training label ends inside a test fold.
+5. ADF test on the 13 features: p < 0.001 for all, so none has a unit root.
+
+**Step 8: regression (ongoing)**
+
+**1. OLS on the first training window (2018-08 to 2019-12)**
+
+Standard errors use Newey-West (96 lags), because the labels overlap.
+- Single features: none of the 13 has p < 5%. The closest is `ret_1`, p = 5.2%.
+- F-test, H0: all 13 coefficients = 0. p = 2.2%, reject H0.
+- R² = 0.97%, but labels shifted to a wrong time give 1.02% on average. Luck alone explains this R².
+
+The last two results disagree. The shifted labels is trusted more, because the F-test is not reliable with so few independent days (about 517). So there is no clear sign that the features predict the return.
+
+**2. Ridge and LASSO: choose `alpha` inside each training window**
+1. Try 13 values of `alpha`: 10² to 10⁸ for Ridge, 10⁻⁵ to 10⁻² for LASSO.
+2. Split the training window by time into 5 train/validation pairs. Each one trains on the past and validates on the next block, with a 96-bar purge.
+3. For each `alpha`, fit on the 5 pairs and average the 5 validation errors.
+4. Keep the `alpha` with the smallest average error, and fit again on the whole training window.
+
+**Result**: LASSO drops all 13 features in 11 of 12 windows and keeps one (vol_672, almost 0) in the other. Ridge picks the largest alpha in 8 of 12 windows, so its forecast is almost constant. Most of the time, the best model uses no features.
