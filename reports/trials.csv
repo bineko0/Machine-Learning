@@ -1,0 +1,2 @@
+id,time,model,settings,window,position_rule,sharpe_net,note
+1,2026-12-31 07:42:53,bollinger,"{""window"": 20, ""k"": 2}",2020-01-01 to 2022-12-31,bands,-3.641131087983444,

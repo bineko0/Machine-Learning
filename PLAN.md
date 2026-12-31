@@ -160,9 +160,9 @@ Bollinger Bands also stay as the rule-based strategy of Exercise 3.
 
 ### Step 8: Exercise 1, regression alpha
 
-- [ ] Bollinger Bands first. It needs no model, so it checks the whole path: signal → engine → metrics → trial log
-- [ ] OLS on the first training window: coefficients with Newey-West errors (96 lags, because labels overlap). Which features matter?
-- [ ] Ridge and LASSO, with `alpha` chosen by a time split inside each training window. Which indicators does LASSO keep in each fold? Do they change?
+- [x] Bollinger Bands first. It needs no model, so it checks the whole path: signal → engine → metrics → trial log
+- [x] OLS on the first training window: coefficients with Newey-West errors (96 lags, because labels overlap). Which features matter?
+- [x] Ridge and LASSO, with `alpha` chosen by a time split inside each training window. Which indicators does LASSO keep in each fold? Do they change?
 - [ ] Run the 12 regression trials. Each one is logged automatically
 - [ ] Table over different time splits: fixed split, expanding, rolling, and each of the 6 folds. Columns: RMSE, R², net Sharpe
 - [ ] `01_regression_alpha.ipynb`: idea, features, method, results, what failed

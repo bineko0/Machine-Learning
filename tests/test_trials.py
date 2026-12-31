@@ -4,7 +4,7 @@ import json
 import pandas as pd
 import pytest
 
-from trials import load_trial_returns, load_trials, log_trial
+from trials import load_trial_returns, load_trials, log_trial, run_trial
 
 
 def make_daily(start, returns):
@@ -46,3 +46,13 @@ def test_a_run_that_never_trades_is_logged_too(tmp_path):
     log_trial("cash", {}, "long/flat", FIRST * 0, folder=tmp_path)
     assert pd.isna(load_trials(tmp_path)["sharpe_net"].iloc[0])         # no risk: Sharpe undefined
     assert (load_trial_returns(tmp_path)["1"] == 0).all()
+
+
+def test_run_trial_starts_flat_on_the_first_test_day_and_logs_itself(tmp_path):
+    times = pd.date_range("2020-01-01", periods=4, freq="12h", tz="UTC")
+    prices = pd.DataFrame({"Open": [100.0, 100, 100, 110], "Close": [100.0, 100, 110, 121]}, index=times)
+    signal = pd.Series(1, index=times)                                  # long before the test starts
+    result = run_trial(prices, signal, "demo", {}, "bands", start="2020-01-02", folder=tmp_path)
+    assert result["position"].tolist() == [0, 1]                        # flat first, then buys at 110
+    assert result["net"].iloc[-1] == pytest.approx(0.10 - 0.0015)       # 110 -> 121, one side of costs
+    assert load_trials(tmp_path)["window"].tolist() == ["2020-01-02 to 2020-01-02"]
