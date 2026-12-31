@@ -146,8 +146,8 @@ Bollinger Bands also stay as the rule-based strategy of Exercise 3.
 ### Step 7: Features, label, time splits
 
 - [x] Put `ta` (Step 7) and `shap` (Step 9) back into `requirements.txt`
-- [ ] `features.py`: the 13 features of section 7, one small function each, all known at the close of bar t. RSI comes from Phase 1's `compute_rsi`
-- [ ] 318 development bars have no trades (High = Low, volume 0), so MFI and CMF divide by zero on some of them. Fill with the neutral value: MFI 50, CMF 0. Never fill backwards
+- [x] `features.py`: the 13 features of section 7, one small function each, all known at the close of bar t. RSI comes from Phase 1's `compute_rsi`
+- [x] 318 development bars have no trades (High = Low, volume 0), so MFI and CMF divide by zero on some of them. Fill with the neutral value: MFI 50, CMF 0. Never fill backwards
 - [ ] Check each indicator against the `ta` library, skipping the first 300 bars. They should match, except OBV: `ta` counts a bar with an unchanged close as buying, mine counts it as 0
 - [ ] `make_label(prices, h)`. The last h + 1 = 97 rows have no label and are dropped
 - [ ] `validation.py`: `walk_forward` (expanding or rolling) and `PurgedKFold`

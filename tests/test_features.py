@@ -1,0 +1,57 @@
+import pandas as pd
+import pytest
+
+import features
+
+
+def make_prices(closes):
+    times = pd.date_range("2020-01-01", periods=len(closes), freq="15min", tz="UTC", name="open_time")
+    return pd.DataFrame({"Close": closes}, index=times)
+
+
+def test_features_match_hand_example():
+    prices = make_prices([100.0, 110.0, 99.0])
+    close = prices["Close"]
+    assert features.log_return(close, 1).iloc[-1] == pytest.approx(-0.10536, abs=1e-5)
+    assert features.log_return(close, 2).iloc[-1] == pytest.approx(-0.01005, abs=1e-5)
+    assert features.volatility(close, window=2).iloc[-1] == pytest.approx(0.14190, abs=1e-5)
+    assert features.sma_ratio(close, fast=2, slow=3).iloc[-1] == pytest.approx(0.01456, abs=1e-5)
+    assert features.rsi(prices, period=2).iloc[-1] == pytest.approx(47.619, abs=1e-3)
+    assert features.bollinger_width(close, window=3).iloc[-1] == pytest.approx(0.19288, abs=1e-5)
+    assert features.ulcer_index(close, window=2).iloc[-1] == pytest.approx(7.0711, abs=1e-4)
+
+
+def make_bars():
+    """4 bars, the last one without trades"""
+    times = pd.date_range("2020-01-01", periods=4, freq="15min", tz="UTC", name="open_time")
+    return pd.DataFrame({
+        "High":   [102.0, 106.0, 105.0, 100.0],
+        "Low":    [98.0, 100.0, 99.0, 100.0],
+        "Close":  [100.0, 105.0, 100.0, 100.0],
+        "volume": [10.0, 20.0, 30.0, 0.0],
+    }, index=times)
+
+
+def test_high_low_volume_features_match_hand_example():
+    bars = make_bars().iloc[:3]
+    assert features.atr(bars, period=2).iloc[-1] == pytest.approx(5.5)
+    assert features.adx(bars, period=2).iloc[-1] == pytest.approx(66.667, abs=1e-3)
+    assert features.macd_hist(bars, fast=1, slow=2, signal=2, period=2).iloc[-1] == pytest.approx(-0.16835, abs=1e-5)
+    assert features.mfi(bars, window=2).iloc[-1] == pytest.approx(40.548, abs=1e-3)
+    assert features.cmf(bars, window=2).iloc[-1] == pytest.approx(-0.13333, abs=1e-5)
+    assert features.obv_change(bars, window=2).iloc[-1] == pytest.approx(-0.2)
+
+
+def test_bar_without_trades_is_neutral():
+    bars = make_bars()
+    assert features.cmf(bars, window=2).iloc[-1] == pytest.approx(-20 / 30)     #the empty bar adds 0, bar 3 still counts
+    assert features.cmf(bars, window=1).iloc[-1] == 0                           #no volume in the whole window
+    assert features.mfi(bars, window=1).iloc[-1] == 50
+
+
+def test_first_bars_are_nan_not_filled():
+    prices = make_prices([100.0 + i % 7 for i in range(3000)])
+    prices["High"], prices["Low"], prices["volume"] = prices["Close"] + 1, prices["Close"] - 1, 5.0
+    first_valid = features.make_features(prices).notna().to_numpy().argmax(axis=0)
+    #ret_1, ret_96, ret_2880, vol_672, sma_ratio, rsi, bb_width, ulcer, adx, macd_hist, mfi, cmf, obv
+    assert first_valid.tolist() == [1, 96, 2880, 672, 49, 14, 19, 26, 26, 33, 13, 19, 96]
