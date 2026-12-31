@@ -156,7 +156,7 @@ Bollinger Bands also stay as the rule-based strategy of Exercise 3.
   - If I ever add Ichimoku: its Chikou span is the close moved 26 bars back, so it contains the future
   - The label equals a value worked out by hand on 10 bars, with h = 2
   - No training label ends inside a test fold, for both split types
-- [ ] Table: ADF p-value of each feature, taken once a day, and a correlation heatmap. Add raw SMA20 and raw OBV to the ADF table to show why price levels are not used
+- [x] Table: ADF p-value of each feature, taken once a day, and a correlation heatmap. Add raw SMA20 and raw OBV to the ADF table to show why price levels are not used
 
 ### Step 8: Exercise 1, regression alpha
 
